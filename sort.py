@@ -34,6 +34,9 @@ np.random.seed(0)
 
 
 def linear_assignment(cost_matrix):
+  '''
+  Replace Hungarian to assign IDs faster
+  '''
   try:
     import lap
     _, x, y = lap.lapjv(cost_matrix, extend_cost=True)
@@ -60,7 +63,7 @@ def iou_batch(bb_test, bb_gt):
   wh = w * h
   o = wh / ((bb_test[..., 2] - bb_test[..., 0]) * (bb_test[..., 3] - bb_test[..., 1])                                      
     + (bb_gt[..., 2] - bb_gt[..., 0]) * (bb_gt[..., 3] - bb_gt[..., 1]) - wh)                                              
-  return(o)  
+  return(o) 
 
 
 def convert_bbox_to_z(bbox):
@@ -101,7 +104,7 @@ class KalmanBoxTracker(object):
     Initialises a tracker using initial bounding box.
     """
     #define constant velocity model
-    self.kf = KalmanFilter(dim_x=7, dim_z=4) 
+    self.kf = KalmanFilter(dim_x=7, dim_z=4)
     self.kf.F = np.array([[1,0,0,0,1,0,0],[0,1,0,0,0,1,0],[0,0,1,0,0,0,1],[0,0,0,1,0,0,0],  [0,0,0,0,1,0,0],[0,0,0,0,0,1,0],[0,0,0,0,0,0,1]])
     self.kf.H = np.array([[1,0,0,0,0,0,0],[0,1,0,0,0,0,0],[0,0,1,0,0,0,0],[0,0,0,1,0,0,0]])
 
@@ -122,12 +125,14 @@ class KalmanBoxTracker(object):
 
   def update(self,bbox):
     """
-    Updates the state vector with observed bbox.
+    Updates the state vector with observed bbox, start from scratch.
     """
     self.time_since_update = 0
     self.history = []
     self.hits += 1
     self.hit_streak += 1
+    # update here is a method in kalman filte equation to refine 
+    # tracked object's velosity & position
     self.kf.update(convert_bbox_to_z(bbox))
 
   def predict(self):
